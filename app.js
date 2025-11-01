@@ -4,7 +4,7 @@ if (process.env.NODE_ENV != "production") {
 const express = require("express");
 const app = express();
 const mongoose = require("mongoose");
-// const MONGO_URL = "mongodb://127.0.0.1:27017/wonderlust";
+
 const dbUrl=process.env.ATLASDB_URL;
 const ExpressError = require("./utilis/ExpressError.js");
 const path = require("path");
@@ -39,8 +39,8 @@ app.use(express.static(path.join(__dirname, "/public")));
 const store = MongoStore.create({
   mongoUrl : dbUrl,
   crypto:{
-    secret:"mysupersecretstring"
-  },
+    secret:process.env.SECRET,
+  }, 
   touchAfter:24*3600,
 });
 store.on("error",()=>{
@@ -49,7 +49,7 @@ console.log("err occured",err);
 
 const sessionConfig = {
   store,
-    secret: "mysupersecretstring",
+  secret:process.env.SECRET,
     resave: false,
     saveUninitialized: true,
     cookie: {
@@ -58,9 +58,9 @@ const sessionConfig = {
         maxAge: 1000 * 60 * 60 * 24 * 7
     }
 };
-// app.get("/", (req, res) => {
-//   res.send("hiii, I am root");
-// });
+app.get("/", (req, res) => {
+  res.render("index.ejs");
+});
 
 app.use(session(sessionConfig));
 app.use(flash());
@@ -75,7 +75,9 @@ app.use((req, res, next) => {
   res.locals.currUser = req.user;
   next();
 });
+
 app.use("/listings", listingsRouter);
+
 app.use("/listings/:id/reviews", reviewsRouter);
 app.use("/", userRouter);
 
